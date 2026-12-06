@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld('bb', {
     mkdir: invoke('ftp:mkdir'), rename: invoke('ftp:rename'), remove: invoke('ftp:remove'),
     download: invoke('ftp:download'), upload: invoke('ftp:upload'),
   },
-  queue: { cancel: invoke('queue:cancel'), retry: invoke('queue:retry'), remove: invoke('queue:remove'), clear: invoke('queue:clear'), pause: invoke('queue:pause') },
+  queue: { cancel: invoke('queue:cancel'), retry: invoke('queue:retry'), remove: invoke('queue:remove'), clear: invoke('queue:clear'), pause: invoke('queue:pause'), discard: invoke('queue:discard') },
   local: { list: invoke('local:list'), drives: invoke('local:drives'), mkdir: invoke('local:mkdir'), rename: invoke('local:rename'), remove: invoke('local:remove'), open: invoke('local:open'), reveal: invoke('local:reveal') },
   dialog: { folder: invoke('dialog:folder'), file: invoke('dialog:file'), confirm: invoke('dialog:confirm') },
   vpn: { status: invoke('vpn:status'), open: invoke('vpn:open') }, onVpn: on('vpn'),

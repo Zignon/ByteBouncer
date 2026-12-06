@@ -47,7 +47,7 @@
     <span class="sep"></span>
     <span class="meter"><span class="k">Speed</span><span class="v" id="stSpeed">0 B/s</span></span>
     <span class="meter"><span class="k">Active</span><span class="v" id="stActive">0</span></span>
-    <span class="meter"><span class="k">Connections</span><span class="v" id="stConn">0 / 0</span></span>
+    <span class="meter" title="in use + idle pooled / cap"><span class="k">Connections</span><span class="v" id="stConn">0 / 0</span></span>
     <span class="meter"><span class="k">Queued</span><span class="v" id="stQueued">0</span></span>
     <canvas id="spark" width="180" height="26"></canvas>
     <span class="grow"></span>
@@ -170,7 +170,11 @@
       <label>Connections per file (segmented download) <input type="number" id="setConnPerFile" min="1" max="32"></label>
       <label>Max total data connections <input type="number" id="setMaxConn" min="1" max="128"></label>
       <label>Minimum segment size (MB) <input type="number" id="setSegMin" min="0.25" step="0.25"></label>
-      <p class="hint">Large files are split into segments fetched over several connections at once, so one download can use the whole pipe even when the server limits speed per connection. Many servers cap connections per IP at 8–10; lower the totals if you see "too many connections" errors.</p>
+      <label>Reuse logged-in connections between transfers <input type="checkbox" id="setReuse"></label>
+      <label>Give idle connections to running downloads (work stealing / burst) <input type="checkbox" id="setBurst"></label>
+      <label>Resume interrupted downloads (.bbpart sidecar) <input type="checkbox" id="setResume"></label>
+      <label>Disk write buffer (MB) <input type="number" id="setWriteBuf" min="1" max="64"></label>
+      <p class="hint">Large files are split into segments fetched over several connections at once; when a stream finishes early it takes over half of the slowest remaining segment, so every connection stays busy until the last byte. ByteBouncer learns a server's login limit automatically and keeps probing for more headroom.</p>
       <h4>VPN</h4>
       <label>Require a VPN tunnel before transferring (kill switch) <input type="checkbox" id="setRequireVpn"></label>
       <p class="hint">ByteBouncer watches your network adapters. With this on, transfers only run while a Proton VPN (or other VPN) tunnel is up; if the tunnel drops mid-transfer, active transfers stop immediately and resume automatically when it returns. ByteBouncer never sees your VPN login — use the official Proton VPN app.</p>

@@ -2,8 +2,13 @@
 
 A Windows x64 FTP / FTPS client in the spirit of FileZilla, built to use the **full download bandwidth** of the machine it runs on.
 
-## How it gets full bandwidth
+## How it gets full bandwidth (v1.3)
 * **Segmented downloads** – a large file is split into N byte ranges and every range is fetched over its own FTP connection at the same time (`REST` + `RETR`). Per-connection server throttling or TCP window limits no longer cap a single file.
+* **Work stealing** – a stream that finishes early takes over half of the slowest remaining segment, and when the queue runs dry every spare connection joins the files still running, so all connections stay busy until the last byte.
+* **Connection pool** – logged-in sessions are kept alive and handed to the next segment or file instead of paying TCP + TLS + login for every segment (SFTP sessions are reused for every segment; FTP sessions whenever the control channel stays in sync).
+* **Server-cap learning with re-probing** – a `421 too many connections` is treated as back-pressure, not failure: the cap is learned from the peak that worked, and the app periodically tries one more.
+* **Resume** – a `.bbpart` sidecar records every segment's offset; a cancelled, failed, kill-switched or interrupted download continues where it stopped on retry.
+* **4 MB coalesced disk writes** – fewer syscalls on fast links.
 * **Parallel transfers** – several files move at once, on top of segmentation.
 * All of it is tunable in *Settings*: simultaneous files, connections per file, total connection cap, minimum segment size. Defaults: 3 files × up to 4 connections, 10 connections total. If a server refuses logins ("421 ... maximum"), ByteBouncer waits for a free slot instead of failing and learns the server's cap for the rest of the session.
 * Servers without `REST` support fall back to one connection per file automatically; failed segments retry from their last byte.

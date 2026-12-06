@@ -85,6 +85,7 @@ h('queue:retry', (id) => engine.retry(id));
 h('queue:remove', (id) => engine.removeItem(id));
 h('queue:clear', () => engine.clearFinished());
 h('queue:pause', (p) => engine.setPaused(p));
+h('queue:discard', (id) => engine.discardPartial(id));
 
 h('local:list', (dir) => listLocal(dir));
 h('local:drives', () => listDrives());

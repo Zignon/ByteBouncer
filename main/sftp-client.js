@@ -36,6 +36,8 @@ class SftpClient {
   }
   features() { return new Map([['REST', 'STREAM'], ['SIZE', ''], ['SFTP', '']]); }
   send() { return Promise.resolve({ code: 200, message: 'ok' }); }
+  /** Stop the current transfer but keep the SSH session for reuse. */
+  abort() { if (this._abort) { const a = this._abort; this._abort = null; a(new Error('segment complete')); } }
   close() { this.closed = true; if (this._abort) { const a = this._abort; this._abort = null; a(new Error('Client is closed')); } try { this.conn && this.conn.end(); } catch (_) {} }
 
   _abs(p) { return posix.isAbsolute(p) ? posix.normalize(p) : posix.join(this.cwd, p); }
@@ -77,7 +79,7 @@ class SftpClient {
   downloadTo(sink, remotePath, startAt = 0) {
     const a = this._abs(remotePath);
     return new Promise((res, rej) => {
-      const rs = this.sftp.createReadStream(a, { start: startAt, highWaterMark: 256 * 1024, autoClose: true });
+      const rs = this.sftp.createReadStream(a, { start: startAt, highWaterMark: 1024 * 1024, autoClose: true });
       this._abort = (e) => { try { rs.destroy(); } catch (_) {} rej(e); };
       rs.on('error', rej); sink.on('error', rej);
       rs.on('end', () => { this._abort = null; sink.end(); });

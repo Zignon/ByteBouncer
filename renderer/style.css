@@ -129,7 +129,7 @@ table.files tr.parent td.c-name::before { content: "⬆ "; }
 .c-speed { width: 100px; font-family: var(--mono); text-align: right; }
 .c-conn { width: 56px; text-align: center; font-family: var(--mono); }
 .c-status { width: 190px; }
-.c-act { width: 60px; text-align: right; }
+.c-act { width: 84px; text-align: right; }
 .prog { position: relative; height: 14px; background: rgba(0,0,0,.35); border-radius: 7px; overflow: hidden; border: 1px solid rgba(111,220,255,.15); }
 .prog > i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--orange), var(--orange-light)); border-radius: 7px; transition: width .3s linear; box-shadow: 0 0 8px rgba(255,154,60,.6); }
 .prog.done > i { background: linear-gradient(90deg, var(--royal-light), var(--sky)); box-shadow: none; }

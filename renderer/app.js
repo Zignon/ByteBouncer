@@ -243,7 +243,7 @@ function renderQueue() {
       tr.innerHTML = `<td class="c-dir ${it.type === 'download' ? 'down' : 'up'}">${it.type === 'download' ? '⬇' : '⬆'}</td><td class="c-name" title="${esc(it.type === 'download' ? it.remotePath + ' → ' + it.localPath : it.localPath + ' → ' + it.remotePath)}">${esc(it.name)}</td><td class="c-size">${fmt(it.size)}</td><td class="c-prog"><div class="prog"><i></i><b></b></div></td><td class="c-speed"></td><td class="c-conn"></td><td class="c-status"></td><td class="c-act"></td>`;
       tr.querySelector('.c-act').addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b) return;
-        if (b.dataset.a === 'cancel') api.queue.cancel(it.id); if (b.dataset.a === 'retry') api.queue.retry(it.id); if (b.dataset.a === 'remove') api.queue.remove(it.id);
+        if (b.dataset.a === 'cancel') api.queue.cancel(it.id); if (b.dataset.a === 'retry') api.queue.retry(it.id); if (b.dataset.a === 'remove') api.queue.remove(it.id); if (b.dataset.a === 'discard') { api.queue.discard(it.id).then(() => api.queue.remove(it.id)); }
       });
       tbody.appendChild(tr);
     }
@@ -254,13 +254,13 @@ function renderQueue() {
     tr.querySelector('.c-speed').textContent = it.status === 'running' ? fmt(it.speed) + '/s' : '';
     tr.querySelector('.c-conn').textContent = it.status === 'running' ? `×${it.connections}` : '';
     const st = tr.querySelector('.c-status'); st.className = `c-status st-${it.status}`;
-    st.textContent = it.status === 'error' ? `Error: ${it.error || ''}` : (it.status === 'queued' && vpnBlocked) ? 'Waiting for VPN' : it.status === 'running' ? (it.connections > 1 ? `Downloading (${it.connections} streams)` : (it.type === 'download' ? 'Downloading' : 'Uploading')) : it.status.charAt(0).toUpperCase() + it.status.slice(1);
+    st.textContent = it.status === 'error' ? `Error: ${it.error || ''}` : (it.status === 'queued' && vpnBlocked) ? 'Waiting for VPN' : it.status === 'running' ? ((it.resumedFrom ? 'Resuming' : (it.type === 'download' ? 'Downloading' : 'Uploading')) + (it.connections > 1 ? ` (${it.connections} streams)` : '')) : it.status.charAt(0).toUpperCase() + it.status.slice(1);
     st.title = it.error || '';
     const act = tr.querySelector('.c-act');
     const wanted = it.status === 'running' || it.status === 'queued' || it.status === 'starting' ? 'cancel' : (it.status === 'done' ? 'remove' : 'retry');
     if (act.dataset.mode !== wanted) {
       act.dataset.mode = wanted;
-      act.innerHTML = wanted === 'cancel' ? '<button class="qact" data-a="cancel" title="Cancel">✖</button>' : wanted === 'remove' ? '<button class="qact" data-a="remove" title="Remove">✖</button>' : '<button class="qact" data-a="retry" title="Retry">↻</button><button class="qact" data-a="remove" title="Remove">✖</button>';
+      act.innerHTML = wanted === 'cancel' ? '<button class="qact" data-a="cancel" title="Cancel">✖</button>' : wanted === 'remove' ? '<button class="qact" data-a="remove" title="Remove">✖</button>' : '<button class="qact" data-a="retry" title="Retry / resume">↻</button>' + (it.type === 'download' && it.transferred > 0 ? '<button class="qact" data-a="discard" title="Discard partial file and remove">🗑</button>' : '') + '<button class="qact" data-a="remove" title="Remove from list (keeps partial file)">✖</button>';
     }
   }
   for (const tr of [...tbody.children]) if (!seen.has(tr.dataset.id)) tr.remove();
@@ -282,7 +282,7 @@ function drawSpark() {
   g.strokeStyle = '#ffc46b'; g.lineWidth = 1.5; g.stroke();
 }
 api.onStats(s => {
-  $('stSpeed').textContent = fmt(s.speed) + '/s'; $('stActive').textContent = s.active; $('stConn').textContent = `${s.connections} / ${s.maxConnections}`; $('stQueued').textContent = s.queued;
+  $('stSpeed').textContent = fmt(s.speed) + '/s'; $('stActive').textContent = s.active; $('stConn').textContent = s.idle ? `${s.connections}+${s.idle} / ${s.maxConnections}` : `${s.connections} / ${s.maxConnections}`; $('stQueued').textContent = s.queued;
   state.speedHist.push(s.speed); state.speedHist.shift(); drawSpark();
   if (vpnBlocked !== !!s.vpnBlocked) { vpnBlocked = !!s.vpnBlocked; renderQueue(); }
   if (state.connected && !s.connected) onDisconnected();
@@ -339,7 +339,7 @@ $('siteConnect').addEventListener('click', async () => { const s = readSiteForm(
 function fillSettings() {
   const s = state.settings;
   $('setMaxTransfers').value = s.maxTransfers; $('setConnPerFile').value = s.connectionsPerFile; $('setMaxConn').value = s.maxConnections; $('setSegMin').value = s.segmentMinMB;
-  $('setOverwrite').value = s.overwrite; $('setDownloadDir').value = s.downloadDir || ''; $('setAnyCert').checked = !!s.acceptAnyCert; $('setRequireVpn').checked = !!s.requireVpn; $('setTimeout').value = s.timeoutSec;
+  $('setOverwrite').value = s.overwrite; $('setDownloadDir').value = s.downloadDir || ''; $('setAnyCert').checked = !!s.acceptAnyCert; $('setRequireVpn').checked = !!s.requireVpn; $('setReuse').checked = s.reuseConnections !== false; $('setBurst').checked = s.burst !== false; $('setResume').checked = s.resumeDownloads !== false; $('setWriteBuf').value = s.writeBufferMB || 4; $('setTimeout').value = s.timeoutSec;
 }
 $('btnSettings').addEventListener('click', () => { fillSettings(); $('mSettings').classList.add('open'); });
 $('settingsForm').addEventListener('submit', async e => {
@@ -347,7 +347,7 @@ $('settingsForm').addEventListener('submit', async e => {
   const s = {
     maxTransfers: Math.max(1, Number($('setMaxTransfers').value) || 1), connectionsPerFile: Math.max(1, Number($('setConnPerFile').value) || 1),
     maxConnections: Math.max(1, Number($('setMaxConn').value) || 1), segmentMinMB: Math.max(0.25, Number($('setSegMin').value) || 2),
-    overwrite: $('setOverwrite').value, downloadDir: $('setDownloadDir').value.trim(), acceptAnyCert: $('setAnyCert').checked, requireVpn: $('setRequireVpn').checked, timeoutSec: Math.max(5, Number($('setTimeout').value) || 60),
+    overwrite: $('setOverwrite').value, downloadDir: $('setDownloadDir').value.trim(), acceptAnyCert: $('setAnyCert').checked, requireVpn: $('setRequireVpn').checked, reuseConnections: $('setReuse').checked, burst: $('setBurst').checked, resumeDownloads: $('setResume').checked, writeBufferMB: Math.max(1, Number($('setWriteBuf').value) || 4), timeoutSec: Math.max(5, Number($('setTimeout').value) || 60),
   };
   state.settings = await api.settings.set(s); $('mSettings').classList.remove('open'); toast('status', 'Settings saved.'); renderVpn();
 });

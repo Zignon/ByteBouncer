@@ -19,11 +19,16 @@
       </div>
     </div>
     <form class="quickconnect" id="qc" autocomplete="off">
-      <label>Host <input id="qcHost" placeholder="ftp.example.com" spellcheck="false"></label>
-      <label>Port <input id="qcPort" placeholder="21" size="5"></label>
-      <label>Username <input id="qcUser" placeholder="anonymous" spellcheck="false"></label>
-      <label>Password <input id="qcPass" type="password"></label>
-      <label>Protocol
+      <label class="qc-site">Saved site
+        <select id="qcSite" title="Connect to a site from the Site Manager with its saved login">
+          <option value="">— choose —</option>
+        </select>
+      </label>
+      <label class="qc-host">Host <input id="qcHost" placeholder="ftp.example.com" spellcheck="false"></label>
+      <label class="qc-port">Port <input id="qcPort" placeholder="21"></label>
+      <label class="qc-user">Username <input id="qcUser" placeholder="anonymous" spellcheck="false"></label>
+      <label class="qc-pass">Password <input id="qcPass" type="password"></label>
+      <label class="qc-proto">Protocol
         <select id="qcProto">
           <option value="ftp">FTP (plain)</option>
           <option value="ftps">FTPS (explicit TLS)</option>

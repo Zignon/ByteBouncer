@@ -14,7 +14,7 @@ A Windows x64 FTP / FTPS client in the spirit of FileZilla, built to use the **f
 * Servers without `REST` support fall back to one connection per file automatically; failed segments retry from their last byte.
 
 ## Features
-* Quickconnect bar + Site Manager (saved sites, default remote/local folders)
+* Quickconnect bar with a **Saved site** dropdown (one click connects with the login, protocol and default folders stored in the Site Manager) + Site Manager
 * FTP, FTPS explicit (AUTH TLS), FTPS implicit and **SFTP (SSH)** with password or private-key auth - segmented multi-connection downloads work on all of them
 * Dual-pane local / remote browser: navigate, sort, multi-select (Ctrl / Shift), right-click menus (download, upload, rename, delete, new folder, open, show in Explorer)
 * Recursive folder download / upload

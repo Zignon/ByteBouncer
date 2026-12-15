@@ -311,6 +311,30 @@ function renderVpn() {
 api.onVpn(v => { state.vpn = v; renderVpn(); });
 $('btnVpn').addEventListener('click', async () => { const r = await api.vpn.open(); toast('status', r.launched ? 'Launching Proton VPN…' : 'Proton VPN app not found - opened the download page.'); });
 
+// ----------------------------------------------------------------- quickconnect: saved sites dropdown
+function renderSiteDropdown() {
+  const sel = $('qcSite'); const cur = sel.value;
+  sel.innerHTML = '<option value="">' + (state.sites.length ? '— choose —' : '— none saved —') + '</option>' +
+    state.sites.map((s, i) => `<option value="${i}">${esc(s.name || s.host || '(unnamed)')}</option>`).join('');
+  sel.disabled = !state.sites.length;
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+function fillQuickconnect(s) {
+  $('qcHost').value = s.host || ''; $('qcPort').value = s.port || ''; $('qcUser').value = s.user || '';
+  $('qcPass').value = s.password || ''; $('qcProto').value = s.protocol || 'ftp';
+  $('qcPort').placeholder = s.protocol === 'sftp' ? '22' : s.protocol === 'ftps-implicit' ? '990' : '21';
+}
+$('qcSite').addEventListener('change', () => {
+  const s = state.sites[Number($('qcSite').value)];
+  if (!s) return;
+  fillQuickconnect(s);
+  if (!s.host) { $('qcHost').focus(); return; }
+  connect({ ...s });                                   // full saved entry incl. password, key file, default folders
+});
+// typing in the bar means "not a saved site any more"
+for (const id of ['qcHost', 'qcPort', 'qcUser', 'qcPass']) $(id).addEventListener('input', () => { $('qcSite').value = ''; });
+$('qcProto').addEventListener('change', () => { $('qcSite').value = ''; });
+
 // ----------------------------------------------------------------- site manager
 function renderSites() {
   const ul = $('siteList'); ul.innerHTML = '';
@@ -327,13 +351,13 @@ $('sKeyBrowse').addEventListener('click', async () => { const f = await api.dial
 $('qcProto').addEventListener('change', () => { $('qcPort').placeholder = $('qcProto').value === 'sftp' ? '22' : $('qcProto').value === 'ftps-implicit' ? '990' : '21'; });
 $('btnSites').addEventListener('click', () => { $('mSites').classList.add('open'); renderSites(); fillSiteForm(); });
 $('siteNew').addEventListener('click', () => { state.sites.push({ name: 'New site', protocol: 'ftp' }); state.siteSel = state.sites.length - 1; renderSites(); fillSiteForm(); $('sName').focus(); $('sName').select(); });
-$('siteDelete').addEventListener('click', async () => { if (state.siteSel < 0) return; state.sites.splice(state.siteSel, 1); state.siteSel = -1; await api.sites.save(state.sites); renderSites(); fillSiteForm(); });
+$('siteDelete').addEventListener('click', async () => { if (state.siteSel < 0) return; state.sites.splice(state.siteSel, 1); state.siteSel = -1; await api.sites.save(state.sites); renderSites(); renderSiteDropdown(); fillSiteForm(); });
 $('siteSave').addEventListener('click', async () => {
   const s = readSiteForm(); if (!s.host) { $('sHost').focus(); return; }
   if (state.siteSel < 0) { state.sites.push(s); state.siteSel = state.sites.length - 1; } else state.sites[state.siteSel] = s;
-  await api.sites.save(state.sites); renderSites(); toast('status', `Site "${s.name}" saved.`);
+  await api.sites.save(state.sites); renderSites(); renderSiteDropdown(); toast('status', `Site "${s.name}" saved.`);
 });
-$('siteConnect').addEventListener('click', async () => { const s = readSiteForm(); if (!s.host) { $('sHost').focus(); return; } $('mSites').classList.remove('open'); connect(s); });
+$('siteConnect').addEventListener('click', async () => { const s = readSiteForm(); if (!s.host) { $('sHost').focus(); return; } $('mSites').classList.remove('open'); fillQuickconnect(s); const i = state.sites.indexOf(state.sites[state.siteSel]); $('qcSite').value = i >= 0 && state.sites[i].host === s.host ? String(i) : ''; connect(s); });
 
 // ----------------------------------------------------------------- settings
 function fillSettings() {
@@ -355,7 +379,7 @@ $('settingsForm').addEventListener('submit', async e => {
 // ----------------------------------------------------------------- init
 (async () => {
   state.info = await api.info(); $('brandVer').textContent = `v${state.info.version}`;
-  state.settings = await api.settings.get(); state.sites = await api.sites.get();
+  state.settings = await api.settings.get(); state.sites = await api.sites.get(); renderSiteDropdown();
   state.vpn = await api.vpn.status(); renderVpn();
   const drives = await api.local.drives(); $('localDrives').innerHTML = drives.map(d => `<option value="${esc(d)}">${esc(d.replace(/\\$/, ''))}</option>`).join('');
   await localGo(state.settings.downloadDir || state.info.home);

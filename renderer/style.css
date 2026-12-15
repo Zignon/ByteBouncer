@@ -55,15 +55,21 @@ input[type=checkbox] { width: auto; accent-color: var(--orange); }
 
 /* ---------------- top bar */
 .topbar { display: flex; align-items: center; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; backdrop-filter: blur(6px); }
-.brand { display: flex; align-items: center; gap: 10px; min-width: 160px; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex-shrink: 0; }
 .brand img { width: 40px; height: 40px; border-radius: 9px; box-shadow: 0 0 14px rgba(4, 180, 252, 0.45); }
 .brand-name { font-weight: 700; font-size: 17px; letter-spacing: .3px; background: linear-gradient(90deg, #fff, var(--sky-soft)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .brand-ver { font-size: 11px; color: var(--orange-light); font-family: var(--mono); }
-.quickconnect { display: flex; align-items: flex-end; gap: 8px; flex: 1; flex-wrap: wrap; }
+.quickconnect { display: flex; align-items: flex-end; gap: 8px; flex: 1; flex-wrap: nowrap; min-width: 0; }
 .quickconnect label { display: flex; flex-direction: column; font-size: 11px; color: var(--text-dim); gap: 2px; }
 .quickconnect input, .quickconnect select { height: 30px; }
-#qcHost { width: 190px; } #qcPort { width: 60px; } #qcUser, #qcPass { width: 130px; }
-.topbar-right { display: flex; gap: 8px; align-self: flex-end; }
+#qcSite { width: 100%; height: 30px; border-color: rgba(255, 196, 107, 0.45); }
+.quickconnect label.qc-site { flex: 0 1 150px; min-width: 110px; }
+.quickconnect label.qc-host { flex: 2 1 150px; min-width: 110px; }
+.quickconnect label.qc-port { flex: 0 0 56px; }
+.quickconnect label.qc-user, .quickconnect label.qc-pass { flex: 1 1 100px; min-width: 80px; }
+.quickconnect label.qc-proto { flex: 0 1 150px; min-width: 120px; }
+.quickconnect label input, .quickconnect label select { width: 100%; }
+.topbar-right { display: flex; gap: 8px; align-self: flex-end; flex-shrink: 0; }
 .topbar .btn { height: 30px; padding-top: 0; padding-bottom: 0; }
 
 /* ---------------- status strip */
@@ -182,3 +188,5 @@ table.files tr.parent td.c-name::before { content: "⬆ "; }
 .modal label.hidden { display: none; }
 .vpn-banner { display: none; padding: 6px 12px; border-radius: 6px; background: rgba(255,107,107,.15); border: 1px solid rgba(255,107,107,.5); color: #ffd3d3; font-size: 12px; }
 .vpn-banner.show { display: block; }
+
+@media (max-width: 1200px) { .topbar { flex-wrap: wrap; row-gap: 6px; } .quickconnect { flex-wrap: wrap; row-gap: 6px; } .topbar-right { flex-basis: 100%; justify-content: flex-end; } .strip { flex-wrap: wrap; row-gap: 4px; white-space: normal; } #spark { display: none; } }

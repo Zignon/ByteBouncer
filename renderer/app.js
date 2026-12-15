@@ -108,6 +108,44 @@ function bindTable(side) {
 }
 bindTable('local'); bindTable('remote');
 
+// ----------------------------------------------------------------- resizable columns
+// Drag a header edge to resize; double-click it to reset. Widths persist per table.
+// The first (Name/File) column absorbs any slack so the table always fills the pane,
+// and the pane scrolls horizontally once the columns are wider than it.
+function makeResizable(tableId) {
+  const table = $(tableId), ths = [...table.querySelectorAll('thead th')], key = 'bb.cols.' + tableId;
+  const defaults = ths.map(th => th.getBoundingClientRect().width || 80);
+  let widths; try { widths = JSON.parse(localStorage.getItem(key)); } catch (_) {}
+  if (!Array.isArray(widths) || widths.length !== ths.length) widths = defaults.slice();
+  const flexCol = ths.findIndex(th => th.classList.contains('c-name'));
+  const save = () => { try { localStorage.setItem(key, JSON.stringify(widths)); } catch (_) {} };
+  const layout = () => {
+    const avail = table.parentElement.clientWidth || 0;
+    const others = widths.reduce((a, w, i) => i === flexCol ? a : a + w, 0);
+    const flexW = Math.max(widths[flexCol], avail - others);
+    ths.forEach((th, i) => { th.style.width = (i === flexCol ? flexW : widths[i]) + 'px'; });
+    table.style.width = (others + flexW) + 'px';
+  };
+  ths.forEach((th, i) => {
+    const rz = document.createElement('i'); rz.className = 'rz'; th.appendChild(rz);
+    rz.addEventListener('click', e => e.stopPropagation());
+    rz.addEventListener('dblclick', e => { e.stopPropagation(); widths[i] = defaults[i]; save(); layout(); });
+    rz.addEventListener('mousedown', e => {
+      e.preventDefault(); e.stopPropagation();
+      const startX = e.clientX, startW = th.getBoundingClientRect().width;
+      rz.classList.add('active'); document.body.classList.add('col-resizing');
+      const move = ev => { widths[i] = Math.max(40, startW + ev.clientX - startX); layout(); };
+      const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); rz.classList.remove('active'); document.body.classList.remove('col-resizing'); save(); };
+      document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+    });
+  });
+  layout();
+  new ResizeObserver(layout).observe(table.parentElement);
+  return { layout };
+}
+const resizers = {};
+window.addEventListener('DOMContentLoaded', () => { for (const id of ['localTable', 'remoteTable', 'queueTable']) resizers[id] = makeResizable(id); });
+
 function selected(side) { const s = state[side]; return s.entries.filter(e => s.sel.has(e.name)); }
 function updateButtons() {
   $('btnDownload').disabled = !state.connected || selected('remote').length === 0;

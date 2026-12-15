@@ -112,6 +112,12 @@ input[type=checkbox] { width: auto; accent-color: var(--orange); }
 .empty.hidden { display: none; }
 
 table.files { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.pane-body, .queue-body { overflow: auto; }
+table.files th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.files th .rz { position: absolute; top: 0; right: 0; width: 8px; height: 100%; cursor: col-resize; z-index: 2; }
+table.files th .rz::after { content: ''; position: absolute; top: 6px; bottom: 6px; right: 1px; width: 1px; background: var(--line); }
+table.files th .rz:hover::after, table.files th .rz.active::after { background: var(--orange); width: 2px; }
+body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-select: none !important; }
 table.files th { position: sticky; top: 0; background: var(--panel-solid); text-align: left; font-weight: 600; font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .4px; padding: 5px 8px; border-bottom: 1px solid var(--line); cursor: pointer; z-index: 1; }
 table.files th:hover { color: var(--sky-soft); }
 table.files td { padding: 3px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid rgba(111,220,255,.06); }

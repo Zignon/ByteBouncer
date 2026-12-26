@@ -1,7 +1,7 @@
 {
   "name": "bytebouncer",
   "productName": "ByteBouncer",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "ByteBouncer - a multi-connection FTP/FTPS client that uses your full download bandwidth",
   "main": "main/main.js",
   "author": "ByteBouncer",

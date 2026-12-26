@@ -59,6 +59,14 @@ function sortEntries(list, [key, dir]) {
   });
 }
 
+function applySelection(side) {
+  const s = state[side]; const tbody = $(side + 'Table').querySelector('tbody');
+  for (const tr of tbody.children) tr.classList.toggle('sel', s.sel.has(tr.dataset.name));
+  let files = 0, dirs = 0, bytes = 0;
+  for (const e of s.entries) { if (e.type === 'dir') dirs++; else { files++; bytes += e.size || 0; } }
+  const selN = s.sel.size;
+  $(side + 'Foot').textContent = selN ? `${selN} selected of ${files + dirs} items` : `${files} file${files === 1 ? '' : 's'} (${fmt(bytes)}), ${dirs} folder${dirs === 1 ? '' : 's'}`;
+}
 function renderTable(side) {
   const s = state[side]; const tbody = $(side + 'Table').querySelector('tbody');
   const rows = [];
@@ -86,7 +94,7 @@ function bindTable(side) {
       s.sel = new Set(order.slice(Math.min(a, b), Math.max(a, b) + 1));
     } else { s.sel = new Set([name]); }
     if (!e.shiftKey) lastClick = { side, name };
-    renderTable(side); updateButtons();
+    applySelection(side); updateButtons();
   });
   tbody.addEventListener('dblclick', e => {
     const tr = e.target.closest('tr'); if (!tr) return; const name = tr.dataset.name;
@@ -95,9 +103,20 @@ function bindTable(side) {
     if (en.type === 'dir') return side === 'remote' ? remoteGo(pjoin(s.path, name)) : localGo(ljoin(s.path, name));
     if (side === 'remote') transfer('download', [en]); else transfer('upload', [en]);
   });
+  const openSelected = () => {
+    const sel = [...s.sel]; if (sel.length !== 1) return;
+    const en = s.entries.find(x => x.name === sel[0]); if (!en || en.type !== 'dir') return;
+    return side === 'remote' ? remoteGo(pjoin(s.path, en.name)) : localGo(ljoin(s.path, en.name));
+  };
+  $(side + 'Table').closest('.pane').setAttribute('tabindex', '0');
+  $(side + 'Table').closest('.pane').addEventListener('keydown', e => {
+    if (e.target.matches('input, select, textarea')) return;
+    if (e.key === 'Enter') { e.preventDefault(); openSelected(); }
+    if (e.key === 'Backspace') { e.preventDefault(); side === 'remote' ? remoteGo(pparent(s.path)) : localGo(lparent(s.path)); }
+  });
   tbody.addEventListener('contextmenu', e => {
     e.preventDefault(); const tr = e.target.closest('tr'); const name = tr && tr.dataset.name;
-    if (name && name !== '..' && !s.sel.has(name)) { s.sel = new Set([name]); renderTable(side); updateButtons(); }
+    if (name && name !== '..' && !s.sel.has(name)) { s.sel = new Set([name]); applySelection(side); updateButtons(); }
     showCtx(side, e.clientX, e.clientY);
   });
   $(side + 'Table').querySelector('thead').addEventListener('click', e => {
@@ -202,6 +221,7 @@ const ctx = $('ctx');
 function showCtx(side, x, y) {
   const sel = selected(side); const one = sel.length === 1 ? sel[0] : null;
   const items = [];
+  if (one && one.type === 'dir') items.push(['📂 Open folder', () => side === 'remote' ? remoteGo(pjoin(state.remote.path, one.name)) : localGo(ljoin(state.local.path, one.name))]);
   if (side === 'remote') {
     if (sel.length) items.push(['⬇ Download', () => transfer('download', sel)]);
     items.push(['✚ New folder', remoteMkdir]);
@@ -362,9 +382,14 @@ function fillQuickconnect(s) {
   $('qcPass').value = s.password || ''; $('qcProto').value = s.protocol || 'ftp';
   $('qcPort').placeholder = s.protocol === 'sftp' ? '22' : s.protocol === 'ftps-implicit' ? '990' : '21';
 }
+// Re-selecting the current entry fires no 'change', so blank the control while it is open
+// and restore the previous choice if the user closes it without picking anything.
+$('qcSite').addEventListener('mousedown', () => { const sel = $('qcSite'); sel.dataset.prev = sel.value; sel.value = ''; });
+$('qcSite').addEventListener('blur', () => { const sel = $('qcSite'); if (sel.value === '' && sel.dataset.prev) sel.value = sel.dataset.prev; });
 $('qcSite').addEventListener('change', () => {
   const s = state.sites[Number($('qcSite').value)];
-  if (!s) return;
+  if (!s) { if ($('qcSite').dataset.prev) $('qcSite').value = $('qcSite').dataset.prev; return; }
+  $('qcSite').dataset.prev = $('qcSite').value;
   fillQuickconnect(s);
   if (!s.host) { $('qcHost').focus(); return; }
   connect({ ...s });                                   // full saved entry incl. password, key file, default folders

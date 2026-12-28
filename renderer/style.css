@@ -62,7 +62,20 @@ input[type=checkbox] { width: auto; accent-color: var(--orange); }
 .quickconnect { display: flex; align-items: flex-end; gap: 8px; flex: 1; flex-wrap: nowrap; min-width: 0; }
 .quickconnect label { display: flex; flex-direction: column; font-size: 11px; color: var(--text-dim); gap: 2px; }
 .quickconnect input, .quickconnect select { height: 30px; }
-#qcSite { width: 100%; height: 30px; border-color: rgba(255, 196, 107, 0.45); }
+.sitepick { position: relative; display: block; width: 100%; }
+#qcSiteBtn { width: 100%; height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 8px; background: rgba(2, 10, 40, 0.6); border: 1px solid rgba(255, 196, 107, 0.45); border-radius: 6px; color: var(--text); cursor: pointer; text-align: left; }
+#qcSiteBtn:hover { border-color: var(--orange-light); }
+#qcSiteBtn:disabled { opacity: .5; cursor: default; }
+#qcSiteLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#qcSiteBtn .caret { color: var(--orange-light); font-style: normal; flex-shrink: 0; }
+#qcSiteMenu { display: none; position: absolute; left: 0; top: 32px; min-width: 100%; width: max-content; max-width: 420px; max-height: 320px; overflow: auto; margin: 0; padding: 4px; list-style: none; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.5); z-index: 60; }
+#qcSiteMenu.open { display: block; }
+#qcSiteMenu li { padding: 6px 10px; border-radius: 4px; cursor: pointer; display: flex; flex-direction: column; gap: 1px; }
+#qcSiteMenu li:hover, #qcSiteMenu li.active { background: var(--row-hover); }
+#qcSiteMenu li.current { background: var(--row-sel); }
+#qcSiteMenu li .sn { font-weight: 600; }
+#qcSiteMenu li .sh { font-size: 11px; color: var(--text-dim); font-family: var(--mono); }
+#qcSiteMenu li.empty { color: var(--text-dim); cursor: default; }
 .quickconnect label.qc-site { flex: 0 1 150px; min-width: 110px; }
 .quickconnect label.qc-host { flex: 2 1 150px; min-width: 110px; }
 .quickconnect label.qc-port { flex: 0 0 56px; }

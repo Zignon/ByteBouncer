@@ -20,9 +20,10 @@
     </div>
     <form class="quickconnect" id="qc" autocomplete="off">
       <label class="qc-site">Saved site
-        <select id="qcSite" title="Connect to a site from the Site Manager with its saved login">
-          <option value="">— choose —</option>
-        </select>
+        <span class="sitepick" id="qcSitePick">
+          <button type="button" id="qcSiteBtn" title="Connect to a site from the Site Manager with its saved login"><span id="qcSiteLabel">— choose —</span><i class="caret">▾</i></button>
+          <ul id="qcSiteMenu" role="listbox"></ul>
+        </span>
       </label>
       <label class="qc-host">Host <input id="qcHost" placeholder="ftp.example.com" spellcheck="false"></label>
       <label class="qc-port">Port <input id="qcPort" placeholder="21"></label>

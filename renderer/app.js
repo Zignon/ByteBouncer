@@ -179,7 +179,8 @@ async function localGo(p) {
     $('localPath').value = p; renderTable('local'); updateButtons();
     const drv = $('localDrives'); const root = p.slice(0, 3).toUpperCase();
     [...drv.options].forEach(o => { if (o.value.toUpperCase() === root) drv.value = o.value; });
-  } catch (e) { toast('error', `Local: ${e.message}`); }
+    return true;
+  } catch (e) { toast('error', `Local: ${e.message}`); return false; }
 }
 $('localUp').addEventListener('click', () => localGo(lparent(state.local.path)));
 $('localRefresh').addEventListener('click', () => localGo(state.local.path));
@@ -370,33 +371,50 @@ api.onVpn(v => { state.vpn = v; renderVpn(); });
 $('btnVpn').addEventListener('click', async () => { const r = await api.vpn.open(); toast('status', r.launched ? 'Launching Proton VPN…' : 'Proton VPN app not found - opened the download page.'); });
 
 // ----------------------------------------------------------------- quickconnect: saved sites dropdown
+// A custom menu (not a native <select>) so picking the same site twice always works.
+state.qcSiteIndex = -1;
+function siteLabel(s) { return s.name || s.host || '(unnamed)'; }
+function siteHostText(s) { const proto = s.protocol === 'sftp' ? 'sftp' : s.protocol === 'ftp' ? 'ftp' : 'ftps'; return `${proto}://${s.user ? s.user + '@' : ''}${s.host || '?'}${s.port ? ':' + s.port : ''}`; }
 function renderSiteDropdown() {
-  const sel = $('qcSite'); const cur = sel.value;
-  sel.innerHTML = '<option value="">' + (state.sites.length ? '— choose —' : '— none saved —') + '</option>' +
-    state.sites.map((s, i) => `<option value="${i}">${esc(s.name || s.host || '(unnamed)')}</option>`).join('');
-  sel.disabled = !state.sites.length;
-  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+  const menu = $('qcSiteMenu'); menu.innerHTML = '';
+  if (!state.sites.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'No saved sites yet — add one in Site Manager'; menu.appendChild(li); }
+  state.sites.forEach((s, i) => {
+    const li = document.createElement('li'); li.dataset.i = i; if (i === state.qcSiteIndex) li.classList.add('current');
+    li.innerHTML = `<span class="sn">${esc(siteLabel(s))}</span><span class="sh">${esc(siteHostText(s))}</span>`;
+    li.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); closeSiteMenu(); pickSite(i); });
+    menu.appendChild(li);
+  });
+  const cur = state.sites[state.qcSiteIndex];
+  $('qcSiteLabel').textContent = cur ? siteLabel(cur) : '— choose —';
 }
+function setQcSite(i) { state.qcSiteIndex = i; renderSiteDropdown(); }
+function openSiteMenu() { $('qcSiteMenu').classList.add('open'); $('qcSiteBtn').setAttribute('aria-expanded', 'true'); }
+function closeSiteMenu() { $('qcSiteMenu').classList.remove('open'); $('qcSiteBtn').setAttribute('aria-expanded', 'false'); }
 function fillQuickconnect(s) {
   $('qcHost').value = s.host || ''; $('qcPort').value = s.port || ''; $('qcUser').value = s.user || '';
   $('qcPass').value = s.password || ''; $('qcProto').value = s.protocol || 'ftp';
   $('qcPort').placeholder = s.protocol === 'sftp' ? '22' : s.protocol === 'ftps-implicit' ? '990' : '21';
 }
-// Re-selecting the current entry fires no 'change', so blank the control while it is open
-// and restore the previous choice if the user closes it without picking anything.
-$('qcSite').addEventListener('mousedown', () => { const sel = $('qcSite'); sel.dataset.prev = sel.value; sel.value = ''; });
-$('qcSite').addEventListener('blur', () => { const sel = $('qcSite'); if (sel.value === '' && sel.dataset.prev) sel.value = sel.dataset.prev; });
-$('qcSite').addEventListener('change', () => {
-  const s = state.sites[Number($('qcSite').value)];
-  if (!s) { if ($('qcSite').dataset.prev) $('qcSite').value = $('qcSite').dataset.prev; return; }
-  $('qcSite').dataset.prev = $('qcSite').value;
-  fillQuickconnect(s);
-  if (!s.host) { $('qcHost').focus(); return; }
+function pickSite(i) {
+  const s = state.sites[i];
+  if (!s) return;
+  setQcSite(i); fillQuickconnect(s);
+  if (!s.host) { toast('error', `Saved site "${siteLabel(s)}" has no host - edit it in Site Manager.`); $('qcHost').focus(); return; }
+  toast('status', `Connecting to saved site "${siteLabel(s)}" (${siteHostText(s)}) ...`);
   connect({ ...s });                                   // full saved entry incl. password, key file, default folders
+}
+$('qcSiteBtn').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const open = $('qcSiteMenu').classList.contains('open'); if (open) closeSiteMenu(); else { renderSiteDropdown(); openSiteMenu(); } });
+$('qcSiteBtn').addEventListener('keydown', (e) => {
+  const items = [...$('qcSiteMenu').querySelectorAll('li[data-i]')]; if (!items.length) return;
+  let idx = items.findIndex(li => li.classList.contains('active')); if (idx < 0) idx = state.qcSiteIndex;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openSiteMenu(); idx = (idx + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; items.forEach((li, k) => li.classList.toggle('active', k === idx)); items[idx].scrollIntoView({ block: 'nearest' }); }
+  else if (e.key === 'Enter' && $('qcSiteMenu').classList.contains('open') && idx >= 0) { e.preventDefault(); closeSiteMenu(); pickSite(idx); }
+  else if (e.key === 'Escape') closeSiteMenu();
 });
+document.addEventListener('mousedown', (e) => { if (!$('qcSitePick').contains(e.target)) closeSiteMenu(); });
 // typing in the bar means "not a saved site any more"
-for (const id of ['qcHost', 'qcPort', 'qcUser', 'qcPass']) $(id).addEventListener('input', () => { $('qcSite').value = ''; });
-$('qcProto').addEventListener('change', () => { $('qcSite').value = ''; });
+for (const id of ['qcHost', 'qcPort', 'qcUser', 'qcPass']) $(id).addEventListener('input', () => { if (state.qcSiteIndex >= 0) setQcSite(-1); });
+$('qcProto').addEventListener('change', () => { if (state.qcSiteIndex >= 0) setQcSite(-1); });
 
 // ----------------------------------------------------------------- site manager
 function renderSites() {
@@ -420,7 +438,7 @@ $('siteSave').addEventListener('click', async () => {
   if (state.siteSel < 0) { state.sites.push(s); state.siteSel = state.sites.length - 1; } else state.sites[state.siteSel] = s;
   await api.sites.save(state.sites); renderSites(); renderSiteDropdown(); toast('status', `Site "${s.name}" saved.`);
 });
-$('siteConnect').addEventListener('click', async () => { const s = readSiteForm(); if (!s.host) { $('sHost').focus(); return; } $('mSites').classList.remove('open'); fillQuickconnect(s); const i = state.sites.indexOf(state.sites[state.siteSel]); $('qcSite').value = i >= 0 && state.sites[i].host === s.host ? String(i) : ''; connect(s); });
+$('siteConnect').addEventListener('click', async () => { const s = readSiteForm(); if (!s.host) { $('sHost').focus(); return; } $('mSites').classList.remove('open'); fillQuickconnect(s); const i = state.siteSel; setQcSite(i >= 0 && state.sites[i] && state.sites[i].host === s.host ? i : -1); connect(s); });
 
 // ----------------------------------------------------------------- settings
 function fillSettings() {
@@ -445,7 +463,8 @@ $('settingsForm').addEventListener('submit', async e => {
   state.settings = await api.settings.get(); state.sites = await api.sites.get(); renderSiteDropdown();
   state.vpn = await api.vpn.status(); renderVpn();
   const drives = await api.local.drives(); $('localDrives').innerHTML = drives.map(d => `<option value="${esc(d)}">${esc(d.replace(/\\$/, ''))}</option>`).join('');
-  await localGo(state.settings.downloadDir || state.info.home);
+  // start in the download folder; fall back to the home folder (then the first drive) if it is missing
+  for (const start of [state.settings.downloadDir, state.info.home, drives[0]]) { if (!start) continue; if (await localGo(start)) break; }
   log('status', `ByteBouncer v${state.info.version} ready. Enter a host above or open the Site Manager.`);
   renderTable('remote'); updateButtons(); drawSpark();
   $('qcHost').focus();
